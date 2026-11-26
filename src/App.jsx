@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dumbbell, History, Library, Settings } from 'lucide-react';
+import { Apple, Dumbbell, History, Library, Settings } from 'lucide-react';
 import HomeView from './components/HomeView.jsx';
 import WorkoutView from './components/WorkoutView.jsx';
 import LibraryView from './components/LibraryView.jsx';
 import HistoryView from './components/HistoryView.jsx';
+import NutritionView from './components/NutritionView.jsx';
 import DetailModal from './components/DetailModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import RestTimer from './components/RestTimer.jsx';
@@ -12,7 +13,7 @@ import { useStore } from './state/store.jsx';
 import { useBackClose } from './lib/hooks.js';
 
 const NAV_KEY = 'abc:v1:nav';
-const TELAS = ['inicio', 'treino', 'biblioteca', 'historico'];
+const TELAS = ['inicio', 'treino', 'biblioteca', 'nutricao', 'historico'];
 
 function lerNav() {
   try {
@@ -25,6 +26,7 @@ function lerNav() {
 const NAV = [
   { id: 'inicio', label: 'Treinos', Icon: Dumbbell },
   { id: 'biblioteca', label: 'Biblioteca', Icon: Library },
+  { id: 'nutricao', label: 'Nutrição', Icon: Apple },
   { id: 'historico', label: 'Histórico', Icon: History },
 ];
 
@@ -120,6 +122,7 @@ export default function App() {
           />
         )}
         {tela === 'biblioteca' && <LibraryView filtros={filtros} setFiltros={setFiltros} onOpen={setDetalhe} />}
+        {tela === 'nutricao' && <NutritionView />}
         {tela === 'historico' && <HistoryView />}
 
         <p className="mt-10 text-center text-xs text-muted/70">
@@ -130,7 +133,7 @@ export default function App() {
       <RestTimer />
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Navegação principal">
-        <div className="mx-auto grid max-w-lg grid-cols-3">
+        <div className="mx-auto grid max-w-lg grid-cols-4">
           {NAV.map(({ id, label, Icon }) => {
             const ativo = navAtiva === id;
             return (

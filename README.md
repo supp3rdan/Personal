@@ -15,6 +15,7 @@ App web (PWA) para gerenciar e executar um **Treino ABC de musculação** com pe
 - **Adicionar exercícios ao treino**: qualquer exercício da Biblioteca pode entrar no Treino A, B ou C como extra (e ser removido depois).
 - **Filtros combinados**: 14 grupos musculares (incluindo trapézio, antebraço, lombar e adutores), equipamento e busca por nome sem acento.
 - **Biblioteca**: 139 exercícios do app em português + ~600 do free-exercise-db quando houver internet.
+- **Nutrição**: calculadora de calorias, proteína, carboidrato, gordura, água e fibras a partir de sexo, idade, peso, altura, atividade e objetivo; versões onívora, vegetariana e vegana (com restrições sem lactose e sem glúten), exemplo de dia, fontes de proteína, nutrientes de atenção para vegetarianos/veganos e dicas para o dia de treino. Não calcula déficit para menores de 18 anos nem para IMC abaixo de 18,5.
 - **Histórico** em aba própria, sugestão do próximo treino (A→B→C), exportar/importar backup em JSON.
 - Mantém a tela ligada durante o treino (Wake Lock API, quando suportada).
 

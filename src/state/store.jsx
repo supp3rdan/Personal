@@ -4,7 +4,7 @@ import { WORKOUTS, NEXT } from '../data/workouts.js';
 
 export const SCHEMA = 1;
 const P = 'abc:v1:';
-const KEYS = ['perfil', 'nivel', 'trocas', 'extras', 'exCache', 'cargas', 'checks', 'historico', 'config', 'proximo'];
+const KEYS = ['perfil', 'nivel', 'trocas', 'extras', 'exCache', 'cargas', 'checks', 'historico', 'config', 'proximo', 'nutricao'];
 
 export const BY_ID = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export { EXERCISES };
@@ -20,6 +20,7 @@ const DEFAULTS = {
   historico: [], // [{ data, perfil, treino, itens: [...] }]
   config: { autoDescanso: true, gifs: true, som: true, vibrar: true },
   proximo: {}, // { perfil: 'A' | 'B' | 'C' }
+  nutricao: { sexo: null, idade: '', peso: '', altura: '', atividade: 'moderado', objetivo: 'manter', dieta: 'onivoro', restricoes: [] },
 };
 
 const read = (k) => {
@@ -50,6 +51,7 @@ function init() {
     s[k] = v === undefined ? DEFAULTS[k] : v;
   }
   s.config = { ...DEFAULTS.config, ...s.config };
+  s.nutricao = { ...DEFAULTS.nutricao, ...s.nutricao };
   if (!['masculino', 'feminino'].includes(s.perfil)) s.perfil = DEFAULTS.perfil;
   if (!['iniciante', 'intermediario', 'avancado'].includes(s.nivel)) s.nivel = DEFAULTS.nivel;
   return s;
@@ -65,6 +67,7 @@ function reducer(s, a) {
     case 'perfil': return { ...s, perfil: a.value };
     case 'nivel': return { ...s, nivel: a.value };
     case 'config': return { ...s, config: { ...s.config, ...a.value } };
+    case 'nutricao': return { ...s, nutricao: { ...s.nutricao, ...a.value } };
 
     case 'toggleSerie': {
       const { treino, exId, idx, total } = a;
