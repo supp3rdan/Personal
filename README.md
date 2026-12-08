@@ -1,6 +1,8 @@
 # Personal — Treino ABC
 
-App web (PWA) para gerenciar e executar um **Treino ABC de musculação** com perfis **Masculino** e **Feminino**. Feito para usar com uma mão na academia: dark mode, botões grandes e funcionamento 100% offline.
+PWA de Treino ABC de musculação, 100% offline, com timer de descanso, histórico de cargas e biblioteca de exercícios.
+
+Tem perfis **Masculino** e **Feminino** e foi feito para usar com uma mão na academia: dark mode e botões grandes.
 
 ## Funcionalidades
 
@@ -61,3 +63,7 @@ Requisições com timeout, catálogo em cache por 7 dias e imagens guardadas pel
 Tudo fica no `localStorage` do navegador, com chaves `abc:v1:*` e versão de esquema em `abc:schema`. Use **Ajustes → Exportar** para fazer backup.
 
 > Este app não substitui a orientação de um profissional de Educação Física.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
