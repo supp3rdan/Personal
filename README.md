@@ -4,6 +4,14 @@ PWA de Treino ABC de musculação, 100% offline, com timer de descanso, históri
 
 Tem perfis **Masculino** e **Feminino** e foi feito para usar com uma mão na academia: dark mode e botões grandes.
 
+## Demonstração
+
+🔗 **Versão online:** [supp3rdan.github.io/Personal](https://supp3rdan.github.io/Personal/) (abre direto, sem cadastro)
+
+| Seus treinos | Treino A | Biblioteca |
+|---|---|---|
+| ![Tela inicial com os treinos A, B e C e o próximo treino destacado](docs/screenshots/treinos.png) | ![Treino A com séries, carga e repetições de cada exercício](docs/screenshots/treino-a.png) | ![Biblioteca com busca e filtros de exercícios](docs/screenshots/biblioteca.png) |
+
 ## Funcionalidades
 
 - **Navegação simples**: tela inicial com os treinos A, B e C em cards (próximo treino destacado, duração estimada e progresso), abas Treinos · Biblioteca · Histórico e "voltar" do celular funcionando.
