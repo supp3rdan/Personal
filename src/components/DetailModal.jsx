@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, CheckCircle2, Plus, RotateCcw, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Plus, RotateCcw, ShieldAlert, TrendingUp } from 'lucide-react';
 import Modal from './Modal.jsx';
 import ExerciseMedia from './ExerciseMedia.jsx';
-import { BY_ID, EXERCISES, treinosCom, useStore } from '../state/store.jsx';
+import { BY_ID, EXERCISES, exercicio, planoAtual, treinosCom, useStore } from '../state/store.jsx';
 import { EQUIPAMENTOS, MUSCULOS, NIVEIS, grupoDe } from '../lib/labels.js';
 import { prescribe, repsLabel } from '../lib/prescription.js';
 
@@ -17,7 +17,7 @@ function alternativasDe(ex) {
  * item = { ex, slotId?, treino?, swap? }
  * Com slotId/treino, permite trocar o exercício do treino.
  */
-export default function DetailModal({ item, onClose, onToast }) {
+export default function DetailModal({ item, onClose, onToast, onEvolucao }) {
   const { state, dispatch } = useStore();
   const [pilha, setPilha] = useState([]);
   const altRef = useRef(null);
@@ -35,17 +35,21 @@ export default function DetailModal({ item, onClose, onToast }) {
 
   const p = prescribe(ex, state.nivel);
   const podeTrocar = item.slotId && item.treino;
-  const noTreinoId = podeTrocar ? (state.trocas?.[state.perfil]?.[item.treino]?.[item.slotId] || item.slotId) : null;
+  const plano = planoAtual(state);
+  const itensDoTreino = podeTrocar ? plano.find((t) => t.id === item.treino)?.itens || [] : [];
+  const noTreinoId = itensDoTreino.find((i) => i.slotId === item.slotId)?.exId;
+  const jaNoTreino = (id) => itensDoTreino.some((i) => i.exId === id);
+  const original = podeTrocar && noTreinoId !== item.slotId ? exercicio(state, item.slotId) : null;
   const ehLocal = !!BY_ID[ex.id];
   const alts = alternativasDe(ex).filter((a) => a.id !== ex.id);
   const jaEm = treinosCom(state, ex.id);
   const adicionar = (t) => {
-    dispatch({ type: 'addExtra', treino: t, ex });
-    onToast(`${ex.nome} adicionado ao Treino ${t}.`);
+    dispatch({ type: 'adicionar', treino: t.id, ex });
+    onToast(`${ex.nome} adicionado ao Treino ${t.letra}.`);
   };
 
   const usar = (novo) => {
-    dispatch({ type: 'trocar', treino: item.treino, slotId: item.slotId, novoId: novo.id });
+    dispatch({ type: 'trocar', treino: item.treino, slotId: item.slotId, ex: novo });
     onToast(novo.id === item.slotId ? `Restaurado: ${novo.nome}` : `Treino atualizado: ${novo.nome}`);
     onClose();
   };
@@ -60,7 +64,7 @@ export default function DetailModal({ item, onClose, onToast }) {
 
       <ExerciseMedia ex={ex} large tryGif={state.config.gifs} className="aspect-[4/3] w-full rounded-2xl" />
 
-      {podeTrocar && ehLocal && ex.id !== noTreinoId && (
+      {podeTrocar && !jaNoTreino(ex.id) && (
         <button type="button" onClick={() => usar(ex)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-bold text-bg">
           <CheckCircle2 size={20} /> Usar esta no meu treino
         </button>
@@ -69,18 +73,18 @@ export default function DetailModal({ item, onClose, onToast }) {
       <section className="mt-3 rounded-xl border border-line p-3">
         <h3 className="text-sm font-bold text-white">Adicionar ao treino ({state.perfil === 'masculino' ? 'Masculino' : 'Feminino'})</h3>
         <div className="mt-2 grid grid-cols-3 gap-2">
-          {['A', 'B', 'C'].map((t) => {
-            const ja = jaEm.includes(t);
+          {plano.map((t) => {
+            const ja = jaEm.includes(t.id);
             return (
               <button
-                key={t}
+                key={t.id}
                 type="button"
                 disabled={ja}
                 onClick={() => adicionar(t)}
                 className={`flex h-12 items-center justify-center gap-1 rounded-xl text-sm font-bold ${ja ? 'bg-success/15 text-success' : 'bg-accent/15 text-accent active:bg-accent active:text-bg'}`}
-                aria-label={ja ? `Já está no Treino ${t}` : `Adicionar ao Treino ${t}`}
+                aria-label={ja ? `Já está no Treino ${t.letra}` : `Adicionar ao Treino ${t.letra}`}
               >
-                {ja ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />} Treino {t}
+                {ja ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />} Treino {t.letra}
               </button>
             );
           })}
@@ -93,6 +97,10 @@ export default function DetailModal({ item, onClose, onToast }) {
         <div className="rounded-xl bg-bg p-2"><div className="text-lg font-bold text-accent">{p.descansoSeg}s</div><div className="text-xs text-muted">descanso</div></div>
       </div>
       <p className="mt-2 text-center text-xs text-muted">Prescrição para o nível {NIVEIS[state.nivel]} · {ex.tipo}</p>
+
+      <button type="button" onClick={() => onEvolucao(ex.id)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-white active:bg-line">
+        <TrendingUp size={16} aria-hidden="true" /> Ver evolução
+      </button>
 
       <section className="mt-4">
         <h3 className="text-sm font-bold uppercase tracking-wide text-muted">Músculos</h3>
@@ -112,6 +120,7 @@ export default function DetailModal({ item, onClose, onToast }) {
 
       <section className="mt-4">
         <h3 className="text-sm font-bold uppercase tracking-wide text-muted">Passo a passo</h3>
+        {ex.passosIdioma === 'movimento' && <p className="mt-1 text-xs text-muted">Orientação geral para este tipo de movimento.</p>}
         {ex.passosIdioma === 'en' && <p className="mt-1 text-xs text-muted">Instruções originais em inglês (free-exercise-db).</p>}
         <ol className="mt-2 space-y-2">
           {ex.passos.map((passo, i) => (
@@ -121,6 +130,13 @@ export default function DetailModal({ item, onClose, onToast }) {
             </li>
           ))}
         </ol>
+        {ex.passosEn?.length > 0 && (
+          <details className="mt-3 text-sm text-muted">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold">Ver instruções detalhadas em inglês</summary>
+            <p className="font-semibold text-white/90" lang="en">{ex.nomeEn}</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 leading-snug" lang="en">{ex.passosEn.map((t, i) => <li key={i}>{t}</li>)}</ol>
+          </details>
+        )}
       </section>
 
       <section className="mt-4 flex gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3">
@@ -140,18 +156,18 @@ export default function DetailModal({ item, onClose, onToast }) {
                   <span className="block text-xs text-muted">{EQUIPAMENTOS[a.equipamento]}</span>
                 </span>
               </button>
-              {podeTrocar && a.id !== noTreinoId && (
+              {podeTrocar && !jaNoTreino(a.id) && (
                 <button type="button" onClick={() => usar(a)} className="h-11 shrink-0 rounded-lg bg-accent/15 px-3 text-sm font-bold text-accent active:bg-accent active:text-bg">
                   Usar
                 </button>
               )}
-              {podeTrocar && a.id === noTreinoId && <span className="shrink-0 px-2 text-xs font-semibold text-success">No treino</span>}
+              {podeTrocar && jaNoTreino(a.id) && <span className="shrink-0 px-2 text-xs font-semibold text-success">No treino</span>}
             </li>
           ))}
         </ul>
-        {podeTrocar && noTreinoId !== item.slotId && (
-          <button type="button" onClick={() => usar(BY_ID[item.slotId])} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-white">
-            <RotateCcw size={16} /> Restaurar original: {BY_ID[item.slotId].nome}
+        {original && !jaNoTreino(original.id) && (
+          <button type="button" onClick={() => usar(original)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-white">
+            <RotateCcw size={16} /> Restaurar original: {original.nome}
           </button>
         )}
       </section>

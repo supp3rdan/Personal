@@ -1,45 +1,40 @@
-import { Check, Info, Minus, Plus, Timer as TimerIcon, Repeat, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Info, Minus, Plus, Repeat, Timer as TimerIcon, Trash2, TrendingUp } from 'lucide-react';
 import ExerciseMedia from './ExerciseMedia.jsx';
 import { MUSCULOS } from '../lib/labels.js';
 import { prescribe, repsLabel } from '../lib/prescription.js';
+import { formatNum, sugestaoDeCarga, textoSerie } from '../lib/progresso.js';
 import { formatDate } from '../lib/text.js';
-import { useStore } from '../state/store.jsx';
+import { serieSugerida, useStore } from '../state/store.jsx';
 import { useTimer } from '../state/timer.jsx';
 
-function Stepper({ label, value, onChange, step, unit, placeholder }) {
-  const num = value === '' || value == null ? '' : value;
-  const bump = (d) => {
-    const base = Number(num || placeholder || 0);
-    const next = Math.max(0, Math.round((base + d) * 10) / 10);
-    onChange(next);
-  };
+function Stepper({ label, value, onChange, step, placeholder }) {
+  const bump = (d) => onChange(Math.max(0, Math.round((Number(value ?? placeholder ?? 0) + d) * 10) / 10));
   return (
-    <div className="flex-1">
-      <span className="mb-1 block text-xs font-medium text-muted">{label}</span>
-      <div className="flex h-12 items-center rounded-xl border border-line bg-bg">
-        <button type="button" onClick={() => bump(-step)} className="flex h-12 w-11 items-center justify-center text-muted active:text-accent" aria-label={`Diminuir ${label}`}>
-          <Minus size={18} />
-        </button>
-        <input
-          type="number"
-          inputMode="decimal"
-          step={step}
-          min="0"
-          value={num}
-          placeholder={placeholder != null ? String(placeholder) : '0'}
-          onChange={(e) => onChange(e.target.value === '' ? '' : Math.max(0, Number(e.target.value)))}
-          className="h-12 w-full min-w-0 bg-transparent text-center text-lg font-bold tabular-nums text-white placeholder:text-muted/50 focus:outline-none"
-          aria-label={`${label} (${unit})`}
-        />
-        <button type="button" onClick={() => bump(step)} className="flex h-12 w-11 items-center justify-center text-muted active:text-accent" aria-label={`Aumentar ${label}`}>
-          <Plus size={18} />
-        </button>
-      </div>
+    <div className="flex h-12 min-w-0 flex-1 items-center rounded-xl border border-line bg-bg">
+      <button type="button" onClick={() => bump(-step)} className="flex h-12 w-9 shrink-0 items-center justify-center text-muted active:text-accent" aria-label={`Diminuir ${label}`}>
+        <Minus size={16} />
+      </button>
+      <input
+        type="number"
+        inputMode="decimal"
+        step="any"
+        min="0"
+        value={value ?? ''}
+        placeholder={placeholder != null ? String(placeholder) : '–'}
+        onChange={(e) => onChange(e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
+        className="h-12 w-full min-w-0 bg-transparent text-center text-lg font-bold tabular-nums text-white placeholder:text-muted/60 focus:outline-none"
+        aria-label={label}
+      />
+      <button type="button" onClick={() => bump(step)} className="flex h-12 w-9 shrink-0 items-center justify-center text-muted active:text-accent" aria-label={`Aumentar ${label}`}>
+        <Plus size={16} />
+      </button>
     </div>
   );
 }
 
-export default function ExerciseCard({ ex, slotId, treino, ordem, extra = false, onOpen, onRemove }) {
+const acao = 'flex h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold';
+
+export default function ExerciseCard({ ex, slotId, treino, ordem, total, editando, onOpen, onRemove, onMove, onEvolucao }) {
   const { state, dispatch } = useStore();
   const timer = useTimer();
   const p = prescribe(ex, state.nivel);
@@ -48,9 +43,10 @@ export default function ExerciseCard({ ex, slotId, treino, ordem, extra = false,
   const concluidas = feitas.filter(Boolean).length;
   const completo = concluidas === p.series;
   const carga = state.cargas[ex.id] || {};
-  const atual = carga.atual || {};
   const ultima = carga.ultima;
   const segundos = p.unidade === 's';
+  const comCarga = !segundos && ex.equipamento !== 'peso-corporal';
+  const dica = comCarga && !completo ? sugestaoDeCarga(ex, state.nivel, ultima) : null;
 
   const toggle = (idx) => {
     const marcando = !feitas[idx];
@@ -60,6 +56,7 @@ export default function ExerciseCard({ ex, slotId, treino, ordem, extra = false,
     const fimDoExercicio = marcando && concluidas + 1 === p.series;
     if (marcando && state.config.autoDescanso && !fimDoExercicio) timer.start(p.descansoSeg, ex.nome);
   };
+  const mudar = (idx, value) => dispatch({ type: 'serie', exId: ex.id, idx, value });
 
   return (
     <article className={`rounded-2xl border bg-card p-3 transition-colors ${completo ? 'border-success/60' : 'border-line'}`}>
@@ -69,7 +66,6 @@ export default function ExerciseCard({ ex, slotId, treino, ordem, extra = false,
           <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
             <span>{ordem}.</span>
             <span>{MUSCULOS[ex.musculoPrincipal] || ex.musculoPrincipal}</span>
-            {extra && <span className="rounded bg-line px-1.5 py-0.5 text-[10px] uppercase">extra</span>}
             {completo && <Check size={16} className="ml-auto text-success" aria-label="Exercício concluído" />}
           </div>
           <h3 className="mt-0.5 text-base font-bold leading-snug text-white">{ex.nome}</h3>
@@ -81,60 +77,65 @@ export default function ExerciseCard({ ex, slotId, treino, ordem, extra = false,
         <Info size={18} className="mt-0.5 shrink-0 text-muted/70" aria-hidden="true" />
       </button>
 
-      <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6" role="group" aria-label="Séries">
-        {feitas.map((ok, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => toggle(i)}
-            aria-pressed={ok}
-            aria-label={`Série ${i + 1}${ok ? ' concluída' : ''}`}
-            className={`flex h-12 items-center justify-center rounded-xl border text-base font-bold transition-colors ${
-              ok ? 'border-success bg-success text-bg' : 'border-line bg-bg text-white active:border-accent'
-            }`}
-          >
-            {ok ? <Check size={20} strokeWidth={3} /> : `S${i + 1}`}
-          </button>
-        ))}
-      </div>
+      {editando ? (
+        <div className="mt-3 flex gap-2">
+          <button type="button" disabled={ordem === 1} onClick={() => onMove(-1)} className="flex h-12 flex-1 items-center justify-center rounded-xl bg-line text-white disabled:opacity-30" aria-label={`Subir ${ex.nome}`}><ArrowUp size={20} /></button>
+          <button type="button" disabled={ordem === total} onClick={() => onMove(1)} className="flex h-12 flex-1 items-center justify-center rounded-xl bg-line text-white disabled:opacity-30" aria-label={`Descer ${ex.nome}`}><ArrowDown size={20} /></button>
+          <button type="button" onClick={() => onRemove(ex)} className="flex h-12 flex-1 items-center justify-center gap-1 rounded-xl border border-red-500/40 text-sm font-semibold text-red-300" aria-label={`Remover ${ex.nome}`}><Trash2 size={16} aria-hidden="true" /> Remover</button>
+        </div>
+      ) : (
+        <>
+          {dica && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl bg-bg px-3 py-2 text-sm">
+              <p className="min-w-0 flex-1 leading-snug text-muted">
+                {dica.tipo === 'subir'
+                  ? <><span className="font-bold text-white">Suba para {formatNum(dica.kg)} kg.</span> Você completou todas as séries no topo da faixa.</>
+                  : <><span className="font-bold text-white">Mantenha {formatNum(dica.kg)} kg</span> e busque {dica.reps} reps em todas as {p.series} séries.</>}
+              </p>
+              {dica.tipo === 'subir' && (
+                <button type="button" onClick={() => dispatch({ type: 'aplicarCarga', treino, exId: ex.id, total: p.series, kg: dica.kg })} className="h-10 shrink-0 rounded-lg bg-accent/15 px-3 font-bold text-accent active:bg-accent active:text-bg">Usar</button>
+              )}
+            </div>
+          )}
 
-      <div className="mt-3 flex gap-2">
-        {!segundos && ex.equipamento !== 'peso-corporal' && (
-          <Stepper
-            label="Carga (kg)"
-            unit="kg"
-            step={0.5}
-            value={atual.kg}
-            placeholder={ultima?.kg ?? undefined}
-            onChange={(kg) => dispatch({ type: 'carga', exId: ex.id, value: { kg } })}
-          />
-        )}
-        <Stepper
-          label={segundos ? 'Tempo (s)' : 'Reps feitas'}
-          unit={segundos ? 'segundos' : 'repetições'}
-          step={1}
-          value={atual.reps}
-          placeholder={ultima?.reps ?? undefined}
-          onChange={(reps) => dispatch({ type: 'carga', exId: ex.id, value: { reps } })}
-        />
-      </div>
+          <div className="mt-3 flex gap-2 text-center text-xs font-medium text-muted" aria-hidden="true">
+            <span className="w-12 shrink-0">Série</span>
+            {comCarga && <span className="flex-1">Carga (kg)</span>}
+            <span className="flex-1">{segundos ? 'Tempo (s)' : 'Repetições'}</span>
+          </div>
+          <div className="mt-1 space-y-2">
+            {feitas.map((ok, i) => {
+              const s = carga.atual?.[i] || {};
+              const sug = serieSugerida(carga, i);
+              return (
+                <div key={i} className="flex gap-2" role="group" aria-label={`Série ${i + 1}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(i)}
+                    aria-pressed={ok}
+                    aria-label={`Série ${i + 1}${ok ? ' concluída' : ''}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-base font-bold transition-colors ${
+                      ok ? 'border-success bg-success text-bg' : 'border-line bg-bg text-white active:border-accent'
+                    }`}
+                  >
+                    {ok ? <Check size={20} strokeWidth={3} /> : i + 1}
+                  </button>
+                  {comCarga && <Stepper label={`carga da série ${i + 1}, em kg`} step={ex.equipamento === 'halteres' ? 1 : 2.5} value={s.kg} placeholder={sug.kg} onChange={(kg) => mudar(i, { kg })} />}
+                  <Stepper label={segundos ? `tempo da série ${i + 1}, em segundos` : `repetições da série ${i + 1}`} step={segundos ? 5 : 1} value={s.reps} placeholder={sug.reps} onChange={(reps) => mudar(i, { reps })} />
+                </div>
+              );
+            })}
+          </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="text-xs text-muted">
-          {ultima
-            ? <>Última vez: <span className="font-semibold text-white">{ultima.kg != null && ultima.kg !== '' ? `${ultima.kg} kg` : ''}{ultima.kg && ultima.reps ? ' × ' : ''}{ultima.reps ?? ''}{segundos ? ' s' : ''}</span> · {formatDate(ultima.data)}</>
-            : 'Sem registro anterior'}
-        </p>
-        {extra ? (
-          <button type="button" onClick={() => onRemove(ex)} className="flex h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-red-300 active:bg-red-500/10">
-            <Trash2 size={14} aria-hidden="true" /> Remover
-          </button>
-        ) : (
-          <button type="button" onClick={() => onOpen(ex, slotId, true)} className="flex h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent active:bg-accent/10">
-            <Repeat size={14} aria-hidden="true" /> Trocar
-          </button>
-        )}
-      </div>
+          <p className="mt-2 text-xs leading-relaxed text-muted">
+            {ultima ? <>Última vez ({formatDate(ultima.data)}): <span className="text-white">{ultima.series.map((s) => textoSerie(s, segundos)).join(' · ')}</span></> : 'Sem registro anterior'}
+          </p>
+          <div className="-mx-2 flex justify-between">
+            <button type="button" onClick={() => onEvolucao(ex.id)} className={`${acao} text-muted active:bg-line`}><TrendingUp size={14} aria-hidden="true" /> Evolução</button>
+            <button type="button" onClick={() => onOpen(ex, slotId, true)} className={`${acao} text-accent active:bg-accent/10`}><Repeat size={14} aria-hidden="true" /> Trocar</button>
+          </div>
+        </>
+      )}
     </article>
   );
 }

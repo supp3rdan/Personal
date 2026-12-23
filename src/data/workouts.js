@@ -1,4 +1,4 @@
-// Divisões ABC por perfil. A ordem já vai do multiarticular mais pesado ao isolador.
+// Divisões ABC padrão por perfil; cada pessoa pode editar a sua cópia (planos, em state/estado.js). A ordem já vai do multiarticular mais pesado ao isolador.
 export const WORKOUTS = {
   masculino: {
     A: {
@@ -41,5 +41,3 @@ export const WORKOUTS = {
     },
   },
 };
-
-export const NEXT = { A: 'B', B: 'C', C: 'A' };

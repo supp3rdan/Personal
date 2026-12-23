@@ -6,10 +6,11 @@ import LibraryView from './components/LibraryView.jsx';
 import HistoryView from './components/HistoryView.jsx';
 import NutritionView from './components/NutritionView.jsx';
 import DetailModal from './components/DetailModal.jsx';
+import EvolutionModal from './components/EvolutionModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import RestTimer from './components/RestTimer.jsx';
 import { FILTROS_VAZIOS } from './components/Filters.jsx';
-import { useStore } from './state/store.jsx';
+import { treinoPorId, useStore } from './state/store.jsx';
 import { useBackClose } from './lib/hooks.js';
 
 const NAV_KEY = 'abc:v1:nav';
@@ -18,7 +19,7 @@ const TELAS = ['inicio', 'treino', 'biblioteca', 'nutricao', 'historico'];
 function lerNav() {
   try {
     const n = JSON.parse(localStorage.getItem(NAV_KEY));
-    if (n && TELAS.includes(n.tela) && ['A', 'B', 'C'].includes(n.treino)) return n;
+    if (n && TELAS.includes(n.tela) && typeof n.treino === 'string') return n;
   } catch { /* */ }
   return { tela: 'inicio', treino: 'A' };
 }
@@ -31,15 +32,18 @@ const NAV = [
 ];
 
 export default function App() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, semEspaco } = useStore();
   const [nav, setNav] = useState(lerNav);
   const [filtros, setFiltros] = useState(FILTROS_VAZIOS);
   const [detalhe, setDetalhe] = useState(null);
+  const [evolucao, setEvolucao] = useState(null);
   const [ajustes, setAjustes] = useState(false);
   const [toast, setToast] = useState(null);
   const headerRef = useRef(null);
   const toastTimer = useRef(null);
-  const { tela, treino } = nav;
+  const { tela } = nav;
+  // o treino salvo pode ter sido excluído ou ser de outro perfil
+  const { id: treino, letra } = treinoPorId(state, nav.treino);
 
   useEffect(() => { try { localStorage.setItem(NAV_KEY, JSON.stringify(nav)); } catch { /* */ } }, [nav]);
 
@@ -77,6 +81,7 @@ export default function App() {
   };
 
   const closeDetalhe = useCallback(() => setDetalhe(null), []);
+  const closeEvolucao = useCallback(() => setEvolucao(null), []);
   const closeAjustes = useCallback(() => setAjustes(false), []);
   const navAtiva = tela === 'treino' ? 'inicio' : tela;
 
@@ -109,7 +114,12 @@ export default function App() {
       </header>
 
       <main className="px-4 pb-[calc(9rem+env(safe-area-inset-bottom))]">
-        {tela === 'inicio' && <HomeView onStart={(t) => irPara('treino', t)} />}
+        {semEspaco && (
+          <button type="button" onClick={() => setAjustes(true)} className="mt-3 w-full rounded-xl border border-red-500/40 p-3 text-left text-sm font-semibold text-red-200">
+            Seus dados não estão sendo salvos. Toque aqui para exportar um backup.
+          </button>
+        )}
+        {tela === 'inicio' && <HomeView key={state.perfil} onStart={(t) => irPara('treino', t)} onToast={showToast} />}
         {tela === 'treino' && (
           <WorkoutView
             key={`${state.perfil}-${treino}`}
@@ -118,12 +128,13 @@ export default function App() {
             onSwitch={(t) => setNav((n) => ({ ...n, treino: t }))}
             onOpen={setDetalhe}
             onToast={showToast}
-            onAddExercise={() => { irPara('biblioteca'); showToast(`Abra um exercício e toque em "Treino ${treino}" para adicionar.`); }}
+            onAddExercise={() => { irPara('biblioteca'); showToast(`Abra um exercício e toque em "Treino ${letra}" para adicionar.`); }}
+            onEvolucao={setEvolucao}
           />
         )}
         {tela === 'biblioteca' && <LibraryView filtros={filtros} setFiltros={setFiltros} onOpen={setDetalhe} />}
         {tela === 'nutricao' && <NutritionView />}
-        {tela === 'historico' && <HistoryView />}
+        {tela === 'historico' && <HistoryView onEvolucao={setEvolucao} />}
 
         <p className="mt-10 text-center text-xs text-muted/70">
           Este app não substitui a orientação de um profissional de Educação Física.
@@ -152,7 +163,8 @@ export default function App() {
         </div>
       </nav>
 
-      <DetailModal item={detalhe} onClose={closeDetalhe} onToast={showToast} />
+      <DetailModal item={detalhe} onClose={closeDetalhe} onToast={showToast} onEvolucao={setEvolucao} />
+      <EvolutionModal exId={evolucao} onClose={closeEvolucao} />
       <SettingsModal open={ajustes} onClose={closeAjustes} onToast={showToast} />
 
       {toast && (

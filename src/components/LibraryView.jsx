@@ -49,7 +49,6 @@ export default function LibraryView({ filtros, setFiltros, onOpen }) {
       {filtrados.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-6 text-center text-muted">
           Nada encontrado. Confira a grafia ou remova alguns filtros.
-          {remoto.fonte !== 'offline' && ' Exercícios do catálogo online estão com nome em inglês (ex.: “squat”, “curl”).'}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -60,7 +59,7 @@ export default function LibraryView({ filtros, setFiltros, onOpen }) {
                 <button type="button" onClick={() => onOpen({ ex })} className="flex w-full items-center gap-3 rounded-2xl border border-line bg-card p-2 text-left active:border-accent">
                   <ExerciseMedia ex={ex} className="h-16 w-16 shrink-0 rounded-xl" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold text-white">{ex.nome}</span>
+                    <span className="block font-bold leading-snug text-white">{ex.nome}</span>
                     <span className="block truncate text-xs text-muted">
                       {MUSCULOS[ex.musculoPrincipal] || ex.musculoPrincipal} · {EQUIPAMENTOS[ex.equipamento]}
                     </span>

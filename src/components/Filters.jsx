@@ -12,7 +12,7 @@ export function aplicarFiltros(lista, f, buscaDebounced) {
   const q = normalize(buscaDebounced ?? f.busca);
   return lista.filter((item) => {
     const ex = item.ex || item;
-    if (q && !normalize(ex.nome).includes(q)) return false;
+    if (q && !normalize(ex.nome).includes(q) && !normalize(ex.nomeEn).includes(q)) return false;
     if (f.grupos.length) {
       const sec = (ex.musculosSecundarios || []).map(grupoDe);
       const principal = f.grupos.includes(grupoDe(ex.musculoPrincipal));
